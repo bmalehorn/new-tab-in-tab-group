@@ -270,6 +270,7 @@ const setAutoCloseDays = async (
   const extensionId = new URL(serviceWorker.url()).host;
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
   const input = page.getByLabel(/Close regular tabs/);
   await expect(input).toHaveValue("");
   await input.fill(days);

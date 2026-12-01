@@ -40,3 +40,7 @@ allowClipboard.addEventListener("click", async () => {
     await chrome.permissions.request({ permissions: ["clipboardWrite"] })
   );
 });
+
+// The listeners above are only attached after the awaits, so tests wait for
+// this before typing, or their input can land before anything listens.
+document.body.dataset.ready = "true";
