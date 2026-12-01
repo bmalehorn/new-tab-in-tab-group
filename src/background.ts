@@ -214,7 +214,8 @@ const newRegularTab = async (
 
 // Makes the selected tabs sticky by moving them to just right of the barrier,
 // or if the active tab is already sticky, makes them regular by moving them to
-// just left of it.
+// just left of it. A selected tab in a group brings its whole group along, so
+// the group stays together.
 const toggleSticky = async (
   currentTabId: number,
   windowTabs: chrome.tabs.Tab[],
@@ -222,51 +223,75 @@ const toggleSticky = async (
 ) => {
   const { barrier, tabs } = await ensureBarrier(windowTabs, tabGroups);
   const currentTab = tabs.find((tab) => tab.id === currentTabId)!;
-  const tabIds = tabs
-    .filter(
-      (tab) => tab.highlighted && !tab.pinned && tab.groupId !== barrier.groupId
-    )
-    .map((tab) => tab.id)
-    .filter((id) => id !== undefined);
-  if (tabIds.length === 0) {
-    return;
-  }
-  const groupedIds = tabs
-    .filter((tab) => tab.id !== undefined && tabIds.includes(tab.id))
-    .filter((tab) => tab.groupId !== -1)
-    .map((tab) => tab.id!);
-  if (groupedIds.length > 0) {
-    await chrome.tabs.ungroup(groupedIds as [number, ...number[]]);
+  const units: Unit[] = [];
+  const seenGroups = new Set<number>();
+  for (const tab of [...tabs].sort((a, b) => a.index - b.index)) {
+    if (
+      !tab.highlighted ||
+      tab.pinned ||
+      tab.id === undefined ||
+      tab.groupId === barrier.groupId
+    ) {
+      continue;
+    }
+    if (tab.groupId === -1) {
+      units.push({ tabId: tab.id });
+    } else if (!seenGroups.has(tab.groupId)) {
+      seenGroups.add(tab.groupId);
+      units.push({ groupId: tab.groupId });
+    }
   }
 
   if (currentTab.index < barrier.start) {
-    for (const tabId of [...tabIds].reverse()) {
-      await moveRightOfBarrier(tabId, barrier.groupId);
+    for (const unit of [...units].reverse()) {
+      await moveRightOfBarrier(unit, barrier.groupId);
     }
   } else {
-    for (const tabId of tabIds) {
-      await moveLeftOfBarrier(tabId, barrier.groupId);
+    for (const unit of units) {
+      await moveLeftOfBarrier(unit, barrier.groupId);
     }
   }
 };
 
+// What moves across the barrier: a lone tab, or a whole tab group.
+type Unit = { tabId: number } | { groupId: number };
+
 // Each move shifts the barrier, so look it up again every time.
-const barrierRange = async (groupId: number) => {
+const groupRange = async (groupId: number) => {
   const indexes = (await chrome.tabs.query({ groupId })).map((tab) => tab.index);
   return { start: Math.min(...indexes), end: Math.max(...indexes) };
 };
 
-const moveRightOfBarrier = async (tabId: number, groupId: number) => {
-  const { end } = await barrierRange(groupId);
-  const { index } = await chrome.tabs.get(tabId);
-  // If the tab is left of the barrier, removing it shifts the barrier left.
-  await chrome.tabs.move(tabId, { index: index < end ? end : end + 1 });
+const unitRange = async (unit: Unit) => {
+  if ("groupId" in unit) {
+    return groupRange(unit.groupId);
+  }
+  const { index } = await chrome.tabs.get(unit.tabId);
+  return { start: index, end: index };
 };
 
-const moveLeftOfBarrier = async (tabId: number, groupId: number) => {
-  const { start } = await barrierRange(groupId);
-  const { index } = await chrome.tabs.get(tabId);
-  await chrome.tabs.move(tabId, { index: index < start ? start - 1 : start });
+// `index` is where the unit's first tab ends up, as in tabs.move.
+const moveUnit = async (unit: Unit, index: number) => {
+  if ("groupId" in unit) {
+    await chrome.tabGroups.move(unit.groupId, { index });
+  } else {
+    await chrome.tabs.move(unit.tabId, { index });
+  }
+};
+
+const moveRightOfBarrier = async (unit: Unit, barrierGroupId: number) => {
+  const barrier = await groupRange(barrierGroupId);
+  const { start, end } = await unitRange(unit);
+  // If the unit is left of the barrier, removing it shifts the barrier left.
+  const size = end - start + 1;
+  await moveUnit(unit, start < barrier.start ? barrier.end - size + 1 : barrier.end + 1);
+};
+
+const moveLeftOfBarrier = async (unit: Unit, barrierGroupId: number) => {
+  const barrier = await groupRange(barrierGroupId);
+  const { start, end } = await unitRange(unit);
+  const size = end - start + 1;
+  await moveUnit(unit, start < barrier.start ? barrier.start - size : barrier.start);
 };
 
 export const closeStaleTabs = async (now = Date.now()) => {
@@ -380,7 +405,7 @@ export const moveNewTab = async (tab: chrome.tabs.Tab) => {
   if (current.groupId !== -1) {
     await chrome.tabs.ungroup(tab.id);
   }
-  await moveLeftOfBarrier(tab.id, barrier.groupId);
+  await moveLeftOfBarrier({ tabId: tab.id }, barrier.groupId);
 };
 chrome.tabs.onCreated.addListener(moveNewTab);
 

@@ -236,7 +236,14 @@ const cases: [command: string, before: string, after: string][] = [
   // move-across-separator toggles tabs between regular and sticky.
   ["move-across-separator", "a b* ---{x} c", "a ---{x} b* c"],
   ["move-across-separator", "a ---{x} b c*", "a c* ---{x} b"],
-  ["move-across-separator", "a ---{x} [b c*]", "a c* ---{x} [b]"],
+  // A tab in a group brings its whole group along.
+  ["move-across-separator", "a ---{x} [b c*]", "a [b c*] ---{x}"],
+  ["move-across-separator", "a [b* c] d ---{x} e", "a d ---{x} [b* c] e"],
+  ["move-across-separator", "a ---{x} b [c d*] e", "a [c d*] ---{x} b e"],
+  ["move-across-separator", "a+ [b c*] d ---{x} e", "d ---{x} a+ [b c*] e"],
+  ["move-across-separator", "a [b* c+] [d+ e] ---{x} f", "a ---{x} [b* c+] [d+ e] f"],
+  ["move-across-separator", "a ---{x} [b c] [d e*]", "a [d e*] ---{x} [b c]"],
+  ["move-across-separator", "[a b*] c", "c ———{new} [a b*]"],
   ["move-across-separator", "a+ b* c ---{x} d", "c ---{x} a+ b* d"],
   ["move-across-separator", "a b+ ---{x} c d* e+", "a b+ d* e+ ---{x} c"],
   ["move-across-separator", "a b c*", "a b ———{new} c*"],

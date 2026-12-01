@@ -40,7 +40,7 @@ pinned tabs | regular tabs | --- | sticky tabs
 Regular tabs are temporary, oldest on the left and newest on the right, the same order Chrome uses. Sticky tabs are ones you keep.
 
 - "Open new regular tab" opens a tab just left of the barrier.
-- "Toggle selected tabs between regular and sticky" moves the selected tabs to just right of the barrier, or to just left of it if the current tab is already sticky.
+- "Toggle selected tabs between regular and sticky" moves the selected tabs to just right of the barrier, or to just left of it if the current tab is already sticky. A tab in a tab group moves its whole group, so the group stays together.
 - If there's no barrier, both commands first create one at the far right: a collapsed group titled `———` holding a blank tab. Every existing tab becomes a regular tab, so if auto-close is on they can close after the set number of days.
 - Newly opened tabs move to just left of the barrier: links from other apps or windows, the + button, and links opened from pinned tabs or sticky tabs. Links opened from regular tabs stay where Chrome puts them. Off by default, turn it on in Settings.
 - Optionally, regular tabs close automatically once they haven't been visited for some number of days. Pinned, active and sticky tabs, and tabs in any `---` group, never close. With no barrier, nothing closes. This is off by default, see Settings.
