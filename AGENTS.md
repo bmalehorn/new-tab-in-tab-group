@@ -82,6 +82,18 @@ Extension shortcuts can only use A-Z, 0-9, comma, period, arrows, Home/End, Page
 
 When adding a command, update the shortcut table in README.md.
 
+## Pushing
+
+Brian is the only one working in this repo, so there are no pull requests. "Push it" means rebase onto the latest `main` and push straight to `main`, even from a worktree branch:
+
+```bash
+git fetch origin
+git rebase origin/main
+git push origin HEAD:main
+```
+
+Don't open a PR or push the worktree branch. Pushing isn't releasing: don't bump the version or run `./deploy.sh` unless asked.
+
 ## Releasing
 
 Don't deploy unless asked. To release:
