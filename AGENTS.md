@@ -25,6 +25,7 @@ The window is laid out as `pinned tabs | regular tabs | barrier | sticky tabs`. 
 - `manifest.json`: commands, permissions, version. Copied into `dist/` by the build.
 - `tests/extension.spec.ts`: Playwright tests against the real extension.
 - `deploy.sh`, `package.sh`: release scripts.
+- `.github/workflows/publish.yml`: on every push to `main`, runs the tests, then `./deploy.sh --if-new`, which publishes when `manifest.json`'s version is new.
 
 ## Commands
 
@@ -92,16 +93,18 @@ git rebase origin/main
 git push origin HEAD:main
 ```
 
-Don't open a PR or push the worktree branch. Pushing isn't releasing: don't bump the version or run `./deploy.sh` unless asked.
+Don't open a PR or push the worktree branch. Pushing a version bump to `main` releases it (see Releasing), so don't bump the version unless asked. Pushing without a version bump only runs the tests.
 
 ## Releasing
 
 Don't deploy unless asked. To release:
 
 1. Bump `"version"` in `manifest.json`.
-2. Run `./deploy.sh`. It runs the tests, uploads the zip, and submits it for review.
+2. Push to `main`. The `Test and publish` GitHub Action runs the tests, uploads the zip, and submits it for review. Check it with `gh run watch`.
 
-Credentials are in the untracked `.deploy.env`. Never print or commit them.
+`./deploy.sh` still works locally and does the same thing. If a version adds a permission, run `./deploy.sh --upload-only` first (see Conventions).
+
+Credentials are in the untracked `.deploy.env` and in the repo's GitHub Actions secrets. Never print or commit them.
 
 - `./deploy.sh --status` shows the published and in-review versions.
 - Uploads fail while a version is in review. `./deploy.sh --cancel` withdraws it. That's a user-visible action, so ask before using it.

@@ -81,19 +81,23 @@ Chrome's own previous / next tab shortcuts (`⌘ Shift [` / `⌘ Shift ]` and `�
 
 ## Releasing
 
-Releases go to the [Chrome Web Store listing](https://chromewebstore.google.com/detail/nnbnphmhdbcgnekonlgniafbpcpapkep) with `./deploy.sh`, which uses the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api).
+Releases go to the [Chrome Web Store listing](https://chromewebstore.google.com/detail/nnbnphmhdbcgnekonlgniafbpcpapkep) through the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api). Pushing to `main` releases automatically: the [Test and publish](.github/workflows/publish.yml) GitHub Action runs the tests on every push, and if `manifest.json`'s version isn't in the store yet, runs `./deploy.sh --if-new` to upload and submit it.
 
 1. Bump `"version"` in `manifest.json`. The store rejects a version it already has.
-   If you added a permission to `manifest.json`, the store needs a reason for it before it will publish, and the dashboard only asks once the new version is uploaded. Run `./deploy.sh --upload-only`, fill in the reason in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) under Privacy practices, then continue. Skipping this makes publishing fail with `INVALID_ITEM_METADATA`.
-2. Run `./deploy.sh`. It runs `npm test`, builds the zip with `./package.sh`, uploads it, and submits it for review. Success looks like:
+   If you added a permission to `manifest.json`, the store needs a reason for it before it will publish, and the dashboard only asks once the new version is uploaded. Run `./deploy.sh --upload-only` locally, fill in the reason in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) under Privacy practices, then push. Skipping this makes publishing fail with `INVALID_ITEM_METADATA`.
+2. Push to `main`. Watch the run at https://github.com/bmalehorn/new-tab-in-tab-group/actions. Success ends with:
 
    ```
    "state": "PENDING_REVIEW"
    Submitted 1.0.9 for review.
    ```
 
+   A push that doesn't change the version ends with `Nothing to publish.` instead.
 3. Wait for review, usually under a day. Google emails you when it's approved or rejected. Approved versions publish automatically.
-4. Commit and push the version bump.
+
+If an earlier version is still in review, the run fails with "is in review, and the store rejects uploads until it's done". Wait for the review, or run `./deploy.sh --cancel`, then rerun the failed job from the Actions page.
+
+You can still release from your machine with `./deploy.sh`, which does the same thing plus `npm test`.
 
 Other commands:
 
@@ -106,7 +110,7 @@ Other commands:
 
 ### One-time credential setup
 
-`./deploy.sh` reads credentials from `.deploy.env`, which is untracked. If it's missing, `./deploy.sh` says so. To create it:
+`./deploy.sh` reads credentials from `.deploy.env`, which is untracked, or from environment variables of the same names. GitHub Actions gets them from the repo's [Actions secrets](https://github.com/bmalehorn/new-tab-in-tab-group/settings/secrets/actions). If they're missing, `./deploy.sh` says so. To create them:
 
 1. Go to https://console.cloud.google.com/projectcreate and create a project (e.g. `chrome-webstore-deploy`).
 2. Go to https://console.cloud.google.com/apis/library/chromewebstore.googleapis.com and click Enable.
@@ -127,7 +131,12 @@ Other commands:
     CWS_EXTENSION_ID=nnbnphmhdbcgnekonlgniafbpcpapkep
     ```
 
-11. Run `./deploy.sh --status`. If it prints the published version, you're done.
+11. Run `./deploy.sh --status`. If it prints the published version, the credentials work.
+12. Copy them to GitHub Actions secrets:
+
+    ```bash
+    gh secret set -f .deploy.env
+    ```
 
 ## Releasing manually
 
