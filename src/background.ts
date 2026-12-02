@@ -2,6 +2,7 @@ import { getNextTab } from "./getNextTab.ts";
 import {
   findBarrier,
   findStaleTabs,
+  groupedAfterCreation,
   NEW_BARRIER_TITLE,
   shouldMoveNewTab,
 } from "./barrier.ts";
@@ -398,12 +399,21 @@ export const moveNewTab = async (tab: chrome.tabs.Tab) => {
   const tabGroups = await chrome.tabGroups.query({ windowId: tab.windowId });
   // The tab may have moved since the event, so use its current state.
   const current = tabs.find((other) => other.id === tab.id);
-  if (!current || !shouldMoveNewTab(current, tabs, tabGroups)) {
+  if (
+    !current ||
+    groupedAfterCreation(tab, current) ||
+    !shouldMoveNewTab(current, tabs, tabGroups)
+  ) {
     return;
   }
   const barrier = findBarrier(tabs, tabGroups)!;
   if (current.groupId !== -1) {
     await chrome.tabs.ungroup(tab.id);
+  }
+  // Moving a grouped tab out of its group ungroups it, so check nothing
+  // grouped it while we were busy.
+  if ((await chrome.tabs.get(tab.id)).groupId !== -1) {
+    return;
   }
   await moveLeftOfBarrier({ tabId: tab.id }, barrier.groupId);
 };

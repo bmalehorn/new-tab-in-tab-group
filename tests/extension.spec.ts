@@ -376,7 +376,12 @@ const newTabCases: [description: string, from: OpenedFrom, before: string, after
   ["from a link in b", { opener: "b", at: "next to opener" }, "a b* ---{x} c", "a b* new ---{x} c"],
   ["from a link in a", { opener: "a", at: "next to opener" }, "[a*] ---{x} b", "[a*] new ---{x} b"],
   ["from another app, no barrier", { at: "end" }, "a* b c", "a* b c new"],
-];for (const [description, from, before, after] of newTabCases) {
+  // Chrome puts a link from a grouped tab in the same group. The tab still
+  // leaves the group to become a regular tab.
+  ["from a link in grouped sticky c", { opener: "c", at: "next to opener" }, "a ---{x} [c* d]", "a new ---{x} [c* d]"],
+];
+
+for (const [description, from, before, after] of newTabCases) {
   test(`new tab ${description}: ${before} -> ${after}`, async ({
     tabs,
     serviceWorker,
@@ -389,6 +394,22 @@ const newTabCases: [description: string, from: OpenedFrom, before: string, after
     expect(await tabs.layout()).toBe(after);
   });
 }
+
+// Other extensions, like Claude in Chrome, create a tab and then put it in a
+// group of their own. Ungrouping it deletes their group out from under them.
+test("new tabs grouped right after they open stay put", async ({ tabs, serviceWorker }) => {
+  await tabs.setup("a* ---{x} b");
+  await serviceWorker.evaluate(() =>
+    chrome.storage.sync.set({ moveNewTabsToRegular: true })
+  );
+  // chrome.tabs.create, not createTab, so it looks like another extension.
+  await serviceWorker.evaluate(async () => {
+    const tab = await chrome.tabs.create({ url: "about:blank", active: false });
+    await chrome.tabs.group({ tabIds: tab.id! });
+  });
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(await tabs.layout()).toBe("a* ---{x} b [new]");
+});
 
 test("new tabs aren't moved by default", async ({ tabs, serviceWorker }) => {
   await tabs.setup("a* ---{x} b");

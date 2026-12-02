@@ -71,6 +71,16 @@ export const shouldMoveNewTab = <
   return opener?.pinned ?? false;
 };
 
+// Whether something put a new tab in a different group after it was created,
+// comparing the tab from the tabs.onCreated event with its current state. Other
+// extensions, like Claude in Chrome, create a tab and then group it, and
+// ungrouping it would delete their group. A tab Chrome opens in its opener's
+// group already has that group in the event, so it doesn't count.
+export const groupedAfterCreation = (
+  created: { groupId: number },
+  current: { groupId: number }
+): boolean => created.groupId !== current.groupId;
+
 // Regular tabs that haven't been visited in `maxAgeMs`. Active and pinned
 // tabs are never stale, and neither are the barrier and sticky tabs.
 export const findStaleTabs = <

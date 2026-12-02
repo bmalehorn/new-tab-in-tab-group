@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   findBarrier,
   findStaleTabs,
+  groupedAfterCreation,
   isBarrier,
   NEW_BARRIER_TITLE,
   shouldMoveNewTab,
@@ -82,6 +83,13 @@ test("shouldMoveNewTab moves tabs that land in or right of the barrier, or come 
 test("shouldMoveNewTab does nothing without a barrier", () => {
   const tab = { id: 1, index: 0, groupId: UNGROUPED, pinned: false };
   assert.equal(shouldMoveNewTab(tab, [tab], tabGroups), false);
+});
+
+test("groupedAfterCreation spots tabs put in a group after they opened", () => {
+  assert.equal(groupedAfterCreation({ groupId: UNGROUPED }, { groupId: 5 }), true, "another extension grouped it");
+  assert.equal(groupedAfterCreation({ groupId: 5 }, { groupId: 6 }), true, "moved to another group");
+  assert.equal(groupedAfterCreation({ groupId: 5 }, { groupId: 5 }), false, "opened in its opener's group");
+  assert.equal(groupedAfterCreation({ groupId: UNGROUPED }, { groupId: UNGROUPED }), false, "never grouped");
 });
 
 const now = 1_000_000_000_000;
