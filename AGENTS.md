@@ -85,7 +85,9 @@ When adding a command, update the shortcut table in README.md.
 
 ## Pushing
 
-Brian is the only one working in this repo, so there are no pull requests. "Push it" means rebase onto the latest `main` and push straight to `main`, even from a worktree branch:
+Brian is the only one working in this repo, so there are no pull requests. Finish every change that touches the extension by bumping the patch version in `manifest.json` (`1.0.15` to `1.0.16`), committing, and pushing, which releases it (see Releasing). Put the version at the start of the commit title, like `1.0.14: ⌘D moves a tab's whole group across the barrier`. A change that only touches docs, tests or tooling doesn't need a version bump, but still commit and push it.
+
+To push, rebase onto the latest `main` and push straight to `main`, even from a worktree branch:
 
 ```bash
 git fetch origin
@@ -93,13 +95,13 @@ git rebase origin/main
 git push origin HEAD:main
 ```
 
-Don't open a PR or push the worktree branch. Pushing a version bump to `main` releases it (see Releasing), so don't bump the version unless asked. Pushing without a version bump only runs the tests.
+Don't open a PR or push the worktree branch. Pushing without a version bump only runs the tests.
 
 ## Releasing
 
-Don't deploy unless asked. To release:
+Every extension change is released (see Pushing). To release:
 
-1. Bump `"version"` in `manifest.json`.
+1. Bump `"version"` in `manifest.json`. Before pushing, check `./deploy.sh --status` from the main checkout (worktrees don't have `.deploy.env`): if a version is still in review, the upload fails, so tell Brian instead of pushing.
 2. Push to `main`. The `Test and publish` GitHub Action runs the tests, uploads the zip, and submits it for review. Check it with `gh run watch`.
 
 `./deploy.sh` still works locally and does the same thing. If a version adds a permission, run `./deploy.sh --upload-only` first (see Conventions).
